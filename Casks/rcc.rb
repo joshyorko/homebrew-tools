@@ -1,5 +1,5 @@
 cask "rcc" do
-  version "18.19.12"
+  version "18.20.0"
 
   livecheck do
     skip "Updated by the tap's GitHub Actions workflow."
@@ -7,29 +7,28 @@ cask "rcc" do
 
   on_macos do
     on_arm do
-      sha256 "9ebad0eb4ea52069ba28dfad341c5741de3f7e4fa4e45b4a19432f65c27b622c"
-      url "https://github.com/joshyorko/homebrew-tools/releases/download/rcc-18.19.12/rcc-macosarm64"
+      sha256 "850dc39e16694c77c1cf26c5fd40c039f05a6ecf7b58335a2c4738f6d7c201a0"
+      url "https://github.com/joshyorko/homebrew-tools/releases/download/rcc-18.20.0/rcc-macosarm64"
       binary "rcc-macosarm64", target: "rcc"
     end
 
     on_intel do
-      sha256 "db7390a1a7c6be543bd6079c83a6d1b193c93038dce3e2e500713f9bd0f32197"
-      url "https://github.com/joshyorko/homebrew-tools/releases/download/rcc-18.19.12/rcc-macos64"
+      sha256 "dc2e73f4ca5ea996e6abfad7299014cef444a3f7fbc97ea6b0a78927cc4693b8"
+      url "https://github.com/joshyorko/homebrew-tools/releases/download/rcc-18.20.0/rcc-macos64"
       binary "rcc-macos64", target: "rcc"
     end
   end
 
   on_linux do
     on_arm do
-      # The tap's rcc-18.19.12 release predates the ARM64 mirror.
-      sha256 "e161f9d750776c376ef19ba15676b166447bc12096d208de2ecbbe51899cb1d2"
-      url "https://github.com/joshyorko/rcc/releases/download/v18.19.12/rcc-linuxarm64"
+      sha256 "e76be5c1aeb6b060da698c08ac4dad1e42abec5eb5593eba6b535c7fabbd8406"
+      url "https://github.com/joshyorko/homebrew-tools/releases/download/rcc-18.20.0/rcc-linuxarm64"
       binary "rcc-linuxarm64", target: "rcc"
     end
 
     on_intel do
-      sha256 "0a13e78201a71c1bbc19a2ee8ccc86dd60a67ec4ffa8cd3a9a8f254d148849ee"
-      url "https://github.com/joshyorko/homebrew-tools/releases/download/rcc-18.19.12/rcc-linux64"
+      sha256 "b771816ae1f051528867ea4f9ee4fbdc1f47220203b79f083e7b7dc2e22fb72b"
+      url "https://github.com/joshyorko/homebrew-tools/releases/download/rcc-18.20.0/rcc-linux64"
       binary "rcc-linux64", target: "rcc"
     end
   end
