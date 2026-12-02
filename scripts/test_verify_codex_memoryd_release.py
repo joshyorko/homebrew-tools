@@ -16,12 +16,14 @@ RELEASE = "0.1.1"
 BUILD = "20261029120000.aaaaaaaaaaaa"
 
 
-def make_archive(path, content):
+def make_archive(path, content, name="codex-memoryd", extra=False):
     with tarfile.open(path, "w:gz") as bundle:
-        info = tarfile.TarInfo("codex-memoryd")
+        info = tarfile.TarInfo(name)
         info.mode = 0o755
         info.size = len(content)
         bundle.addfile(info, io.BytesIO(content))
+        if extra:
+            bundle.addfile(tarfile.TarInfo("extra"))
 
 
 class OfficialReleaseTests(unittest.TestCase):
@@ -30,49 +32,55 @@ class OfficialReleaseTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.official = self.root / "official"
-        self.built = self.root / "built"
+        self.output = self.root / "dist"
         self.official.mkdir()
-        self.built.mkdir()
         records = []
         lines = []
         for target in verify.TARGETS:
             name = f"codex-memoryd-v{RELEASE}-{target}.tar.gz"
             official = self.official / name
-            built = self.built / f"codex-memoryd-{BUILD}-{target}.tar.gz"
             make_archive(official, target.encode())
-            make_archive(built, target.encode())
             digest = hashlib.sha256(official.read_bytes()).hexdigest()
             records.append(dict(name=name, target=target, sha256=digest, size_bytes=official.stat().st_size))
             lines.append(f"{digest}  {name}\n")
-            (self.built / f"provenance-{target}.json").write_text(json.dumps(dict(
-                repository="joshyorko/codex-memoryd", ref=f"refs/tags/v{RELEASE}", commit=COMMIT,
-                version=BUILD, target=target)))
         (self.official / "SHA256SUMS").write_text("".join(lines))
         (self.official / "provenance.json").write_text(json.dumps(dict(
             repository="joshyorko/codex-memoryd", ref=f"refs/tags/v{RELEASE}",
             commit=COMMIT, package_version=RELEASE, schema_version=2, artifacts=records)))
-        self.args = argparse.Namespace(official=self.official, built=self.built,
+        self.args = argparse.Namespace(official=self.official, output=self.output,
                                        commit=COMMIT, version=RELEASE, build_version=BUILD)
 
     def test_reuses_exact_verified_upstream_archive_bytes(self):
         verify.verify_release(self.args)
         for target in verify.TARGETS:
             original = self.official / f"codex-memoryd-v{RELEASE}-{target}.tar.gz"
-            copied = self.built / f"codex-memoryd-{BUILD}-{target}.tar.gz"
+            copied = self.output / f"codex-memoryd-{BUILD}-{target}.tar.gz"
             self.assertEqual(copied.read_bytes(), original.read_bytes())
-            record = json.loads((self.built / f"provenance-{target}.json").read_text())
+            record = json.loads((self.output / f"provenance-{target}.json").read_text())
+            self.assertEqual(record["distribution"], "verified byte-identical upstream archive")
+            self.assertNotIn("binary_comparison", record)
             self.assertEqual(record["official_release"], f"v{RELEASE}")
             self.assertEqual(record["official_archive_sha256"], hashlib.sha256(original.read_bytes()).hexdigest())
 
-    def test_rejects_mismatched_binary_without_copying_any_archive(self):
-        target = verify.TARGETS[-1]
-        candidate = self.built / f"codex-memoryd-{BUILD}-{target}.tar.gz"
-        make_archive(candidate, b"different binary")
-        first = self.built / f"codex-memoryd-{BUILD}-{verify.TARGETS[0]}.tar.gz"
-        before = first.read_bytes()
-        with self.assertRaises(ValueError):
-            verify.verify_release(self.args)
-        self.assertEqual(first.read_bytes(), before)
+    def test_rejects_unsafe_signed_archive_shape_before_staging(self):
+        name = f"codex-memoryd-v{RELEASE}-{verify.TARGETS[-1]}.tar.gz"
+        archive = self.official / name
+        provenance = self.official / "provenance.json"
+        checksums = self.official / "SHA256SUMS"
+        original_checksums = checksums.read_text()
+        release = json.loads(provenance.read_text())
+        for member, extra in [("../codex-memoryd", False), ("codex-memoryd", True)]:
+            with self.subTest(member=member, extra=extra):
+                make_archive(archive, b"binary", name=member, extra=extra)
+                digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+                release["artifacts"][-1].update(sha256=digest, size_bytes=archive.stat().st_size)
+                provenance.write_text(json.dumps(release))
+                checksums.write_text("".join(
+                    f"{digest}  {name}\n" if line.endswith(f"  {name}\n") else line
+                    for line in original_checksums.splitlines(keepends=True)))
+                with self.assertRaisesRegex(ValueError, "archive must contain|metadata is invalid"):
+                    verify.verify_release(self.args)
+                self.assertFalse(self.output.exists())
 
     def test_rejects_wrong_source_or_tampered_official_archive(self):
         path = self.official / "provenance.json"
@@ -97,13 +105,32 @@ class OfficialReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify.verify_release(self.args)
 
-    def test_rejects_tap_build_with_wrong_source_identity(self):
-        path = self.built / f"provenance-{verify.TARGETS[0]}.json"
-        record = json.loads(path.read_text())
-        record["ref"] = "master"
-        path.write_text(json.dumps(record))
-        with self.assertRaises(ValueError):
+    def test_rejects_wrong_size_and_duplicate_checksum_before_staging(self):
+        provenance = self.official / "provenance.json"
+        original = provenance.read_text()
+        release = json.loads(original)
+        release["artifacts"][-1]["size_bytes"] += 1
+        provenance.write_text(json.dumps(release))
+        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
             verify.verify_release(self.args)
+        self.assertFalse(self.output.exists())
+
+        provenance.write_text(original)
+        checksums = self.official / "SHA256SUMS"
+        contents = checksums.read_text()
+        checksums.write_text(contents + contents.splitlines(keepends=True)[0])
+        with self.assertRaisesRegex(ValueError, "malformed or ambiguous"):
+            verify.verify_release(self.args)
+        self.assertFalse(self.output.exists())
+
+    def test_refuses_to_overwrite_existing_candidate(self):
+        self.output.mkdir()
+        retained = self.output / "sentinel"
+        retained.write_text("preserve me")
+        with self.assertRaises(FileExistsError):
+            verify.verify_release(self.args)
+        self.assertEqual(list(self.output.iterdir()), [retained])
+        self.assertEqual(retained.read_text(), "preserve me")
 
 
 if __name__ == "__main__":

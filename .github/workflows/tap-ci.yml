@@ -46,6 +46,7 @@ jobs:
         python3 scripts/test-dagger-devsy.py
         python3 scripts/test-rcc-maintenance-pin.py
         python3 scripts/test-publish-rcc-release.py
+        python3 -B -m unittest discover -s scripts -p test_verify_codex_memoryd_release.py
         npm test --prefix dagger/tap-pipeline
         node --test scripts/render-review-formula.test.mjs scripts/test-cask-icon-paths.mjs scripts/test-prune-package-releases.mjs scripts/package-vscode-insiders-linux.test.mjs scripts/codex-memoryd-update.test.mjs
 

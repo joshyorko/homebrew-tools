@@ -71,17 +71,22 @@ test("scheduled publication requires a matching released source", () => {
   assert.match(publisher, /python3 scripts\/smoke_release_candidate\.py/)
   assert.match(publisher, /fea268928b197b09ca602a73e8f26bf867fd2e9e/)
   assert.match(publisher, /commits\/\$SOURCE_TAG/)
-  const verified = publisher.indexOf("Verify signed immutable upstream release and compare tap builds")
+  const verified = publisher.indexOf("Verify signed immutable upstream release and stage upstream archives")
   const published = publisher.indexOf("Publish retained artifacts and advance the main formula")
   assert.ok(verified >= 0 && verified < published)
+  assert.match(publisher, /needs: \[resolve, prepare, smoke\]/)
   assert.match(publisher, /gh release verify-asset/)
+  assert.match(publisher, /--signer-digest "\$SOURCE_COMMIT" --deny-self-hosted-runners/)
+  assert.ok(publisher.includes('(.id | tostring) == $id'))
+  assert.ok(publisher.includes('tar -xOzf "$dist/codex-memoryd-$BUILD_VERSION-$TARGET.tar.gz"'))
+  assert.doesNotMatch(publisher, /cargo (build|test)/)
   assert.match(publisher, /gh attestation verify/)
   assert.match(publisher, /python3 scripts\/verify_codex_memoryd_release\.py/)
 })
 
 test("resolver fails closed on missing, ambiguous, or inconsistent releases", () => {
   const publisher = readFileSync(new URL("../.github/workflows/codex-memoryd-update.yml", import.meta.url), "utf8")
-  const step = publisher.split("    - name: Select the latest immutable stable release\n")[1].split("\n  build:\n")[0]
+  const step = publisher.split("    - name: Select the latest immutable stable release\n")[1].split("\n  prepare:\n")[0]
   const script = step.split("      run: |\n")[1].split("\n").map((line) => line.slice(8)).join("\n")
   const fixture = mkdtempSync(join(tmpdir(), "memoryd-release-resolver-"))
   const fakeGh = join(fixture, "gh")
@@ -149,7 +154,7 @@ test("resolver fails closed on missing, ambiguous, or inconsistent releases", ()
 
 test("resolver selects the newest immutable stable release when master has advanced", () => {
   const publisher = readFileSync(new URL("../.github/workflows/codex-memoryd-update.yml", import.meta.url), "utf8")
-  const step = publisher.split("    - name: Select the latest immutable stable release\n")[1].split("\n  build:\n")[0]
+  const step = publisher.split("    - name: Select the latest immutable stable release\n")[1].split("\n  prepare:\n")[0]
   const script = step.split("      run: |\n")[1].split("\n").map((line) => line.slice(8)).join("\n")
   const fixture = mkdtempSync(join(tmpdir(), "memoryd-stable-release-resolver-"))
   const fakeGh = join(fixture, "gh")
