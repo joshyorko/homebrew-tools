@@ -696,16 +696,14 @@ immutable. It reads the source commit from that exact tag, so a newer `master`
 commit does not block a released version. The tag's `Cargo.toml` version must
 match the release tag. If the optional repository variable
 `CODEX_MEMORYD_APPROVED_SOURCE_SHA` is set, the tag commit must also match that
-pin; an unset variable does not block a stable release. The native builder
-checks that the tagged source includes the PID-safety fix, builds
-Linux x86_64/ARM64 and macOS Intel/Apple Silicon archives, and tests Linux
-managed lifecycle and macOS fail-closed/foreground behavior. Publication uses
-the shared `tap-publish` queue and refuses to advance the formula if the
-selected tag no longer resolves to its recorded commit. It verifies the
-immutable release and its signed attestations, then compares each tap build
-with the signed upstream binary. The tap archives contain the exact verified
-upstream archive bytes. Unchanged releases skip rebuilding. Older releases
-cannot downgrade the formula.
+pin; an unset variable does not block a stable release. The updater verifies the
+immutable release, asset checksums, and signed attestations. It checks for the
+PID-safety fix and runs the signed upstream binaries on Linux x86_64/ARM64 and
+macOS Intel/Apple Silicon, including Linux managed lifecycle and macOS
+fail-closed/foreground tests. It also tests the candidate formula in clean
+Wolfi Linuxbrew. Publication uses the shared `tap-publish` queue and checks the
+release ID and tag commit again before publishing. The tap distributes
+byte-identical upstream archives. An older release cannot downgrade the formula.
 
 ```sh
 brew update

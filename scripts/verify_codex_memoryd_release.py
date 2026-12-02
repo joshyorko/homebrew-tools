@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare tap builds with a separately verified immutable upstream release.
+"""Stage byte-identical archives from a separately verified immutable upstream release.
 
 The caller must verify the GitHub release and its signed attestations first.
 This script never accesses a registry, creates a release, or edits the formula.
@@ -35,11 +35,11 @@ def sha256_file(path):
 
 def binary_identity(path):
     with tarfile.open(path, "r:gz") as bundle:
-        members = bundle.getmembers()
-        if len(members) != 1:
+        member = bundle.next()
+        if member is None:
             raise ValueError("archive must contain exactly one binary")
-        member = members[0]
-        if not member.isfile() or member.name != "codex-memoryd" or member.mode != 0o755:
+        if (member.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or member.sparse is not None
+                or member.name != "codex-memoryd" or member.mode != 0o755):
             raise ValueError("archive binary metadata is invalid")
         if not 0 < member.size <= MAX_ARCHIVE:
             raise ValueError("archive binary size is invalid")
@@ -47,6 +47,8 @@ def binary_identity(path):
         with bundle.extractfile(member) as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 hasher.update(chunk)
+        if bundle.next() is not None:
+            raise ValueError("archive must contain exactly one binary")
         return member.size, hasher.hexdigest()
 
 
@@ -84,6 +86,7 @@ def verify_release(args):
         by_target[record.get("target")] = record
     if set(by_target) != set(TARGETS):
         raise ValueError("upstream release targets are incomplete")
+    sha256_file(args.official / "SHA256SUMS")
     sums = {}
     for line in (args.official / "SHA256SUMS").read_text().splitlines():
         match = re.fullmatch(r"([0-9a-f]{64})  ([^/\s]+)", line)
@@ -95,33 +98,34 @@ def verify_release(args):
     verified = []
     for target, name in official_names.items():
         official = args.official / name
-        built = args.built / f"codex-memoryd-{args.build_version}-{target}.tar.gz"
-        built_provenance = args.built / f"provenance-{target}.json"
         digest = sha256_file(official)
         record = by_target[target]
         if record.get("name") != name or record.get("sha256") != digest or record.get("size_bytes") != official.stat().st_size or sums[name] != digest:
             raise ValueError(f"upstream archive checksum mismatch: {target}")
-        sha256_file(built)
-        if binary_identity(official) != binary_identity(built):
-            raise ValueError(f"tap build differs from the signed upstream binary: {target}")
-        local = read_json(built_provenance)
-        expected = {"repository": "joshyorko/codex-memoryd", "ref": f"refs/tags/v{args.version}", "commit": args.commit,
-                    "version": args.build_version, "target": target}
-        if any(local.get(key) != value for key, value in expected.items()):
-            raise ValueError(f"tap build source identity mismatch: {target}")
-        verified.append((target, official, built, built_provenance, local, digest))
-    # No candidate changes occur until every target has passed all checks.
-    for target, official, built, built_provenance, local, digest in verified:
-        shutil.copyfile(official, built)
-        local.update({"official_release": f"v{args.version}", "official_asset": official.name,
-                      "official_archive_sha256": digest,
-                      "binary_comparison": "matched independently built tap binary"})
-        built_provenance.write_text(json.dumps(local, indent=2, sort_keys=True) + "\n")
+        binary_size, binary_digest = binary_identity(official)
+        verified.append((target, official, digest, binary_size, binary_digest))
+
+    args.output.mkdir()
+    for target, official, digest, binary_size, binary_digest in verified:
+        staged = args.output / f"codex-memoryd-{args.build_version}-{target}.tar.gz"
+        shutil.copyfile(official, staged)
+        if sha256_file(staged) != digest:
+            raise ValueError(f"staged archive differs from upstream: {target}")
+        receipt = {
+            "repository": identity["repository"], "ref": identity["ref"], "commit": args.commit,
+            "version": args.build_version, "target": target,
+            "official_release": f"v{args.version}", "official_asset": official.name,
+            "official_archive_sha256": digest, "official_archive_size_bytes": official.stat().st_size,
+            "binary_sha256": binary_digest, "binary_size_bytes": binary_size,
+            "distribution": "verified byte-identical upstream archive",
+        }
+        (args.output / f"provenance-{target}.json").write_text(
+            json.dumps(receipt, indent=2, sort_keys=True) + "\n")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("official", "built"):
+    for name in ("official", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("commit", "version", "build-version"):
         parser.add_argument("--" + name, required=True)
@@ -131,7 +135,7 @@ def main():
     except (OSError, ValueError, TypeError, KeyError, tarfile.TarError) as error:
         print(f"Homebrew release verification: {error}", file=sys.stderr)
         return 1
-    print("All tap binaries match the separately verified upstream release archives.")
+    print("Staged byte-identical copies of all four separately verified upstream release archives.")
     return 0
 
 

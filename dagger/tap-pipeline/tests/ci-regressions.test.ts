@@ -215,7 +215,7 @@ test("independent auto-update slots queue without canceling builds and publicati
   assert.match(workflow, /  build:\n    needs: resolve\n    if: needs\.resolve\.outputs\.has_packages == 'true'\n    name: Build \$\{\{ matrix\.package_id \}\} Bundle\n    runs-on: ubuntu-latest\n    timeout-minutes: 60/)
 })
 
-test("Codex MemoryD slot uses the four-platform native builder instead of Dagger release bundles", () => {
+test("Codex MemoryD slot uses the four-platform native smoke tests instead of Dagger release bundles", () => {
   const scheduler = read(".github/workflows/tap-auto-update.yml")
   const builder = read(".github/workflows/codex-memoryd-update.yml")
   assert.match(scheduler, /- codex-memoryd-daily/)
@@ -225,7 +225,11 @@ test("Codex MemoryD slot uses the four-platform native builder instead of Dagger
     assert.ok(builder.includes(`target: ${target}`))
   }
   assert.match(builder, /ref: \$\{\{ needs\.resolve\.outputs\.commit \}\}/)
-  assert.match(builder, /cargo test --locked/)
+  assert.match(builder, /needs: \[resolve, prepare, smoke\]/)
+  assert.match(builder, /smoke_release_candidate\.py/)
+  assert.match(builder, /--deny-self-hosted-runners/)
+  assert.ok(builder.includes('(.id | tostring) == $id'))
+  assert.doesNotMatch(builder, /cargo (build|test)/)
   assert.match(builder, /group: tap-publish/)
   assert.ok(builder.includes(".draft == false and .prerelease == false and .immutable == true"))
   assert.ok(builder.includes("commits/$tag\" --jq .sha)\" = \"$SOURCE_COMMIT\""))
