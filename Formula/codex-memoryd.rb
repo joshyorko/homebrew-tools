@@ -5,7 +5,7 @@ class CodexMemoryd < Formula
   license "MIT"
 
   livecheck do
-    skip "Tap auto-update tracks approved released master commits."
+    skip "Tap auto-update tracks signed immutable stable releases."
   end
 
   on_linux do

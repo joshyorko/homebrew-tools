@@ -15,6 +15,7 @@ jobs:
   resolve:
     runs-on: ubuntu-latest
     outputs:
+      tag: ${{ steps.source.outputs.tag }}
       commit: ${{ steps.source.outputs.commit }}
       version: ${{ steps.source.outputs.version }}
       source_version: ${{ steps.source.outputs.source_version }}
@@ -25,40 +26,47 @@ jobs:
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: "26"
-    - name: Pin the latest merged source
+    - name: Select the latest immutable stable release
       id: source
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
-        gh api repos/joshyorko/codex-memoryd/commits/master > "$RUNNER_TEMP/source.json"
+        gh api --paginate --slurp 'repos/joshyorko/codex-memoryd/releases?per_page=100' > "$RUNNER_TEMP/releases.json"
+        tag="$(node scripts/codex-memoryd-update.mjs latest-release "$RUNNER_TEMP/releases.json")"
+        if [ -z "$tag" ]; then
+          {
+            echo "tag="
+            echo "commit="
+            echo "version="
+            echo "source_version="
+            echo "needs_update=false"
+            echo "released_source=false"
+          } >> "$GITHUB_OUTPUT"
+          echo "No immutable stable Codex MemoryD release is available." >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        source_version="${tag#v}"
+        gh api "repos/joshyorko/codex-memoryd/commits/$tag" > "$RUNNER_TEMP/source.json"
         commit="$(jq -er .sha "$RUNNER_TEMP/source.json")"
         [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
         version="$(node scripts/codex-memoryd-update.mjs version "$RUNNER_TEMP/source.json")"
         gh api "repos/joshyorko/codex-memoryd/contents/Cargo.toml?ref=$commit" --jq .content | base64 -d > "$RUNNER_TEMP/source-Cargo.toml"
-        source_version="$(awk -F'"' '/^version[[:space:]]*=/ {print $2; exit}' "$RUNNER_TEMP/source-Cargo.toml")"
-        [[ "$source_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+        tagged_version="$(awk -F'"' '/^version[[:space:]]*=/ {print $2; exit}' "$RUNNER_TEMP/source-Cargo.toml")"
+        [[ "$tagged_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+        test "$tagged_version" = "$source_version"
         gh api 'repos/joshyorko/homebrew-tools/contents/Formula/codex-memoryd.rb?ref=main' --jq .content | base64 -d > "$RUNNER_TEMP/current.rb"
         current="$(sed -n 's/^  version "\([^"]*\)"$/\1/p' "$RUNNER_TEMP/current.rb")"
-        # A published immutable release is the publication approval. An absent,
-        # mutable, ambiguous, or differently sourced release must not build.
-        tag="v$source_version"
-        releases="$(gh api --paginate --slurp 'repos/joshyorko/codex-memoryd/releases?per_page=100')"
-        released_source=false
-        if jq -e --arg tag "$tag" \
-          'add | map(select(.tag_name == $tag)) | length == 1 and (.[0] | .draft == false and .prerelease == false and .immutable == true)' \
-          <<<"$releases" >/dev/null; then
-          tag_commit="$(gh api "repos/joshyorko/codex-memoryd/commits/$tag" --jq .sha)"
-          if [ "$tag_commit" = "$commit" ]; then released_source=true; fi
-        fi
+        needs_update="$(node scripts/codex-memoryd-update.mjs should-update "$current" "$version")"
         {
+          echo "tag=$tag"
           echo "commit=$commit"
           echo "version=$version"
           echo "source_version=$source_version"
-          echo "needs_update=$([ "$current" != "$version" ] && echo true || echo false)"
-          echo "released_source=$released_source"
+          echo "needs_update=$needs_update"
+          echo "released_source=true"
         } >> "$GITHUB_OUTPUT"
-        echo "Codex MemoryD master $commit: installed formula $current, build $version, matching immutable release $released_source" >> "$GITHUB_STEP_SUMMARY"
+        echo "Codex MemoryD $tag at $commit: installed formula $current, candidate $version, update required $needs_update" >> "$GITHUB_STEP_SUMMARY"
 
   build:
     needs: resolve
@@ -82,6 +90,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     env:
+      SOURCE_TAG: ${{ needs.resolve.outputs.tag }}
       SOURCE_COMMIT: ${{ needs.resolve.outputs.commit }}
       BUILD_VERSION: ${{ needs.resolve.outputs.version }}
       TARGET: ${{ matrix.target }}
@@ -136,7 +145,8 @@ jobs:
                     bundle.addfile(info, binary)
         PY
         jq -n --arg commit "$SOURCE_COMMIT" --arg version "$BUILD_VERSION" --arg target "$TARGET" \
-          '{repository:"joshyorko/codex-memoryd",ref:"master",commit:$commit,version:$version,target:$target}' > "dist/provenance-$TARGET.json"
+          --arg ref "refs/tags/$SOURCE_TAG" \
+          '{repository:"joshyorko/codex-memoryd",ref:$ref,commit:$commit,version:$version,target:$target}' > "dist/provenance-$TARGET.json"
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: codex-memoryd-${{ matrix.target }}
@@ -159,6 +169,7 @@ jobs:
       queue: max
     env:
       GH_TOKEN: ${{ github.token }}
+      SOURCE_TAG: ${{ needs.resolve.outputs.tag }}
       SOURCE_COMMIT: ${{ needs.resolve.outputs.commit }}
       BUILD_VERSION: ${{ needs.resolve.outputs.version }}
       SOURCE_VERSION: ${{ needs.resolve.outputs.source_version }}
@@ -176,7 +187,8 @@ jobs:
       shell: bash
       run: |
         set -euo pipefail
-        tag="v$SOURCE_VERSION"
+        tag="$SOURCE_TAG"
+        test "$tag" = "v$SOURCE_VERSION"
         release="$(gh api "repos/joshyorko/codex-memoryd/releases/tags/$tag")"
         jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false and .immutable == true' <<<"$release"
         test "$(gh api "repos/joshyorko/codex-memoryd/commits/$tag" --jq .sha)" = "$SOURCE_COMMIT"
@@ -198,7 +210,8 @@ jobs:
         set -euo pipefail
         for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin; do
           jq -e --arg commit "$SOURCE_COMMIT" --arg version "$BUILD_VERSION" --arg target "$target" \
-            '.repository == "joshyorko/codex-memoryd" and .ref == "master" and .commit == $commit and .version == $version and .target == $target' \
+            --arg ref "refs/tags/$SOURCE_TAG" \
+            '.repository == "joshyorko/codex-memoryd" and .ref == $ref and .commit == $commit and .version == $version and .target == $target' \
             "dist/provenance-$target.json"
           test "$(tar -tzf "dist/codex-memoryd-$BUILD_VERSION-$target.tar.gz")" = codex-memoryd
         done
@@ -222,7 +235,7 @@ jobs:
         git checkout -- Formula/codex-memoryd.rb
         git fetch origin main
         git checkout -B publish-codex-memoryd origin/main
-        test "$(gh api repos/joshyorko/codex-memoryd/commits/master --jq .sha)" = "$SOURCE_COMMIT"
+        test "$(gh api "repos/joshyorko/codex-memoryd/commits/$SOURCE_TAG" --jq .sha)" = "$SOURCE_COMMIT"
         tag="codex-memoryd-$BUILD_VERSION"
         if gh release view "$tag" --json tagName >/dev/null 2>&1; then
           mkdir "$RUNNER_TEMP/retained"
@@ -232,8 +245,8 @@ jobs:
           done
         else
           gh release create "$tag" dist/* --target "$(git rev-parse HEAD)" \
-            --title "Codex MemoryD master $BUILD_VERSION" --latest=false \
-            --notes "Native binaries built from joshyorko/codex-memoryd master commit $SOURCE_COMMIT. Linux managed lifecycle, macOS fail-closed/foreground checks, source regressions, and Wolfi Homebrew install/upgrade/data-persistence checks passed."
+            --title "Codex MemoryD $SOURCE_TAG $BUILD_VERSION" --latest=false \
+            --notes "Native binaries built from joshyorko/codex-memoryd $SOURCE_TAG at $SOURCE_COMMIT. Linux managed lifecycle, macOS fail-closed/foreground checks, source regressions, and Wolfi Homebrew install/upgrade/data-persistence checks passed."
           mkdir "$RUNNER_TEMP/retained"
           gh release download "$tag" --dir "$RUNNER_TEMP/retained"
           for artifact in dist/*; do
@@ -245,10 +258,10 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add Formula/codex-memoryd.rb
-          git commit -m "Update codex-memoryd to master $BUILD_VERSION"
+          git commit -m "Update codex-memoryd from $SOURCE_TAG $BUILD_VERSION"
           gh auth setup-git
           git pull --rebase origin main
           git push origin HEAD:main
         fi
-        echo "Published $tag from $SOURCE_COMMIT. Run brew update && brew upgrade joshyorko/tools/codex-memoryd." >> "$GITHUB_STEP_SUMMARY"
+        echo "Published $tag from $SOURCE_TAG at $SOURCE_COMMIT. Run brew update && brew upgrade joshyorko/tools/codex-memoryd." >> "$GITHUB_STEP_SUMMARY"
 

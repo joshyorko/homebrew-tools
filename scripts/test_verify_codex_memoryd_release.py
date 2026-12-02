@@ -45,7 +45,7 @@ class OfficialReleaseTests(unittest.TestCase):
             records.append(dict(name=name, target=target, sha256=digest, size_bytes=official.stat().st_size))
             lines.append(f"{digest}  {name}\n")
             (self.built / f"provenance-{target}.json").write_text(json.dumps(dict(
-                repository="joshyorko/codex-memoryd", ref="master", commit=COMMIT,
+                repository="joshyorko/codex-memoryd", ref=f"refs/tags/v{RELEASE}", commit=COMMIT,
                 version=BUILD, target=target)))
         (self.official / "SHA256SUMS").write_text("".join(lines))
         (self.official / "provenance.json").write_text(json.dumps(dict(
@@ -100,7 +100,7 @@ class OfficialReleaseTests(unittest.TestCase):
     def test_rejects_tap_build_with_wrong_source_identity(self):
         path = self.built / f"provenance-{verify.TARGETS[0]}.json"
         record = json.loads(path.read_text())
-        record["commit"] = "b" * 40
+        record["ref"] = "master"
         path.write_text(json.dumps(record))
         with self.assertRaises(ValueError):
             verify.verify_release(self.args)
