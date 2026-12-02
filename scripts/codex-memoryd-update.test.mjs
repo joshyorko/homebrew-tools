@@ -160,3 +160,46 @@ test("a partial or ambiguous artifact set cannot update the formula", () => {
   assert.throws(() => renderFormula(formula, version, checksums.replace(/1{64}/, "invalid")), /checksum/)
 })
 
+test("resolver selects the newest immutable stable release when master has advanced", () => {
+  const publisher = readFileSync(new URL("../.github/workflows/codex-memoryd-update.yml", import.meta.url), "utf8")
+  const step = publisher.split("    - name: Pin the latest merged source\n")[1].split("\n  build:\n")[0]
+  const script = step.split("      run: |\n")[1].split("\n").map((line) => line.slice(8)).join("\n")
+  const fixture = mkdtempSync(join(tmpdir(), "memoryd-stable-release-resolver-"))
+  const fakeGh = join(fixture, "gh")
+  const output = join(fixture, "output")
+  const master = "77da35924b82a21698592f95d4fa313b9d70da81"
+  const releaseCommit = "2a0d21a48224e2a36e9941564379c949da7935a0"
+  const release = {tag_name: "v0.1.2", draft: false, prerelease: false, immutable: true}
+  writeFileSync(fakeGh, [
+    "#!/usr/bin/env node",
+    "const a = process.argv.slice(2)",
+    "if (a[0] !== 'api') process.exit(2)",
+    "if (a.includes('--paginate')) { console.log(JSON.stringify([JSON.parse(process.env.FIXTURE_RELEASES)])); process.exit(0) }",
+    "const target = a[1]",
+    `if (target.endsWith('/commits/master')) console.log(JSON.stringify({sha:'${master}',commit:{committer:{date:'2026-11-29T20:53:29Z'}}}))`,
+    `else if (target.endsWith('/commits/v0.1.2')) console.log(JSON.stringify({sha:'${releaseCommit}',commit:{committer:{date:'2026-11-29T12:20:08Z'}}}))`,
+    "else if (target.includes('/contents/Cargo.toml?ref=')) console.log(Buffer.from('[package]\\nversion = \"0.1.2\"\\n').toString('base64'))",
+    "else if (target.includes('/contents/Formula/codex-memoryd.rb?ref=main')) console.log(Buffer.from('  version \"20261014222239.79a279d5f730\"\\n').toString('base64'))",
+    "else process.exit(2)",
+  ].join("\n") + "\n")
+  chmodSync(fakeGh, 0o755)
+  writeFileSync(output, "")
+  try {
+    const result = spawnSync("bash", ["-c", script], {
+      env: {...process.env, PATH: fixture + ":" + process.env.PATH, RUNNER_TEMP: fixture,
+        GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(fixture, "summary"),
+        FIXTURE_RELEASES: JSON.stringify([release])},
+      encoding: "utf8",
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const resolved = readFileSync(output, "utf8")
+    assert.match(resolved, new RegExp(`^commit=${releaseCommit}$`, "m"))
+    assert.match(resolved, /^tag=v0\.1\.2$/m)
+    assert.match(resolved, /^source_version=0\.1\.2$/m)
+    assert.match(resolved, /^released_source=true$/m)
+    assert.match(resolved, /^needs_update=true$/m)
+    assert.doesNotMatch(resolved, new RegExp(`^commit=${master}$`, "m"))
+  } finally {
+    rmSync(fixture, {recursive: true, force: true})
+  }
+})
