@@ -1,7 +1,7 @@
 class CodexMemoryd < Formula
   desc "Local-first memory daemon for coding agents"
   homepage "https://github.com/joshyorko/codex-memoryd"
-  version "20261014222239.79a279d5f730"
+  version "20261129122008.2a0d21a48224"
   license "MIT"
 
   livecheck do
@@ -11,24 +11,24 @@ class CodexMemoryd < Formula
   on_linux do
     on_intel do
       url "https://github.com/joshyorko/homebrew-tools/releases/download/codex-memoryd-#{version}/codex-memoryd-#{version}-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "dacd1489f6358231077a03cfc2f84d05600a391702c4ec95857c1277e439ffdd"
+      sha256 "30fb4190b0b2dafa60e121e9da0e08e113b53d28a8ddecfc55a51ffa531f5fbb"
     end
 
     on_arm do
       url "https://github.com/joshyorko/homebrew-tools/releases/download/codex-memoryd-#{version}/codex-memoryd-#{version}-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "c36be511d83bfca1d7afc6e491b196d625c73dd898dffa394b183c50b52c0f22"
+      sha256 "2a0eaf1b82b4950406ced35b2589bb1659b4b4733970a4ef62fa8b63c406a88f"
     end
   end
 
   on_macos do
     on_intel do
       url "https://github.com/joshyorko/homebrew-tools/releases/download/codex-memoryd-#{version}/codex-memoryd-#{version}-x86_64-apple-darwin.tar.gz"
-      sha256 "54e853721a11366b1b740ff366d9a0f24f9701b1c70dd1a202f97e00f29056ea"
+      sha256 "f024aedf9d2f2f4cb68e0c7cbc5b0a0dee515a431c802d4b61d6d6493eb9ff92"
     end
 
     on_arm do
       url "https://github.com/joshyorko/homebrew-tools/releases/download/codex-memoryd-#{version}/codex-memoryd-#{version}-aarch64-apple-darwin.tar.gz"
-      sha256 "6e58453409cddfe018e952fff17c00528d936fc5c91fa1067965f0cc147b7498"
+      sha256 "ca38ff9ef70410aeab46515ead90dda85e5f621f2b2a74843477e824f1235e40"
     end
   end
 
