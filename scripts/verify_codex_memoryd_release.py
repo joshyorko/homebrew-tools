@@ -105,7 +105,7 @@ def verify_release(args):
         if binary_identity(official) != binary_identity(built):
             raise ValueError(f"tap build differs from the signed upstream binary: {target}")
         local = read_json(built_provenance)
-        expected = {"repository": "joshyorko/codex-memoryd", "ref": "master", "commit": args.commit,
+        expected = {"repository": "joshyorko/codex-memoryd", "ref": f"refs/tags/v{args.version}", "commit": args.commit,
                     "version": args.build_version, "target": target}
         if any(local.get(key) != value for key, value in expected.items()):
             raise ValueError(f"tap build source identity mismatch: {target}")

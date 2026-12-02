@@ -682,8 +682,8 @@ The tap-pipeline test suite covers:
 
 ## Codex MemoryD
 
-`joshyorko/tools/codex-memoryd` publishes an approved, released commit from
-`joshyorko/codex-memoryd`'s default branch, `master`. The
+`joshyorko/tools/codex-memoryd` publishes the latest signed, immutable stable
+release from `joshyorko/codex-memoryd`. The
 `codex-memoryd-daily` Tap Auto Update slot runs at 10:37 UTC daily and can
 also be dispatched after the approved source is released:
 
@@ -691,18 +691,21 @@ also be dispatched after the approved source is released:
 gh workflow run tap-auto-update.yml --repo joshyorko/homebrew-tools -f slot_id=codex-memoryd-daily
 ```
 
-The updater builds and publishes only when a stable, immutable upstream release
-has a tag resolving to the current upstream `master` commit. If the optional
-repository variable `CODEX_MEMORYD_APPROVED_SOURCE_SHA` is set, the commit must
-also match that pin; an unset variable does not block a released commit. The native
-builder checks that the approved source includes the PID-safety fix, builds
+The updater selects the newest stable semantic version whose GitHub release is
+immutable. It reads the source commit from that exact tag, so a newer `master`
+commit does not block a released version. The tag's `Cargo.toml` version must
+match the release tag. If the optional repository variable
+`CODEX_MEMORYD_APPROVED_SOURCE_SHA` is set, the tag commit must also match that
+pin; an unset variable does not block a stable release. The native builder
+checks that the tagged source includes the PID-safety fix, builds
 Linux x86_64/ARM64 and macOS Intel/Apple Silicon archives, and tests Linux
 managed lifecycle and macOS fail-closed/foreground behavior. Publication uses
-the shared `tap-publish` queue and refuses to advance the formula if upstream
-`master` moved during the build. It also requires an immutable upstream release
-for that exact commit, verifies its signed attestations, and compares each tap
-build with the signed upstream binary. The tap archives contain the exact
-verified upstream archive bytes. Unchanged commits skip rebuilding.
+the shared `tap-publish` queue and refuses to advance the formula if the
+selected tag no longer resolves to its recorded commit. It verifies the
+immutable release and its signed attestations, then compares each tap build
+with the signed upstream binary. The tap archives contain the exact verified
+upstream archive bytes. Unchanged releases skip rebuilding. Older releases
+cannot downgrade the formula.
 
 ```sh
 brew update
@@ -721,13 +724,14 @@ On Linux, start the verified new binary with `codex-memoryd up` after confirming
 its source includes the PID-safety fix. On macOS, managed native `up`, `down`,
 and `restart` fail closed; run foreground `codex-memoryd serve` under a trusted
 supervisor or use the container. The currently published tap version may predate
-the fix until an approved update is published.
+the fix until the normal `codex-memoryd-daily` update workflow publishes the
+verified stable release.
 
-Homebrew versions use the source commit's UTC timestamp plus its short SHA,
-so merged builds upgrade from the original 0.1.0 formula. The binary's
-`--version` still reports the upstream Cargo package version; the tap release's
-per-target provenance records identify the exact merged commit and upstream
-release archive. Those JSON records are unsigned; the byte-identical upstream
+Homebrew versions use the tagged source commit's UTC timestamp plus its short
+SHA, so stable release builds upgrade from the original 0.1.0 formula. The
+binary's `--version` still reports the upstream Cargo package version. The tap
+release's per-target provenance records identify the exact tag commit and
+upstream archive. Those JSON records are unsigned; the byte-identical upstream
 archives carry the signed provenance. Artifacts and SHA256SUMS are retained in
 this tap's releases and never overwritten. Upgrade and uninstall smoke checks
 verify that the user's database survives.
