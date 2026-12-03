@@ -1,5 +1,5 @@
 cask "action-server" do
-  version "1.2.0"
+  version "1.3.0"
 
   livecheck do
     skip "Updated by the tap's GitHub Actions workflow."
@@ -7,9 +7,9 @@ cask "action-server" do
 
   on_linux do
     depends_on arch: :x86_64
-    sha256 "8d92cd36788f1a434ae31cb590bf26462f0391ca99838bef8c685f7e1d9f7cba"
-    url "https://github.com/joshyorko/homebrew-tools/releases/download/action-server-1.2.0/actions-runtime-1.2.0-linux64"
-    binary "actions-runtime-1.2.0-linux64", target: "action-server"
+    sha256 "30068aa0f04614066f57b523a1fe34ad78cb3c41be73e2461ae47a8a6044d0d3"
+    url "https://github.com/joshyorko/homebrew-tools/releases/download/action-server-1.3.0/actions-runtime-1.3.0-linux64"
+    binary "actions-runtime-1.3.0-linux64", target: "action-server"
   end
 
   name "Action Server"
