@@ -2,10 +2,10 @@ cask "vscode-insiders-linux" do
   arch intel: "x64"
   os linux: "linux"
 
-  version "1.151.0-insider,857560b3576c70758f05412c2b8b2a10ae506d4e"
-  sha256 x86_64_linux: "a75396063ceb9c10fe9ac9233b4ae5ae920914886a00b9bc2266ceff33c5da18"
+  version "1.151.0-insider,99e24a41a4091b3b7526dfea3b3fdca96596a074"
+  sha256 x86_64_linux: "14db257e378a28cf9ded578efdd51fc21e68b29f5dd85c897ad634350ad18d55"
 
-  url "https://github.com/joshyorko/homebrew-tools/releases/download/vscode-insiders-linux-1.151.0-insider-857560b3576c70758f05412c2b8b2a10ae506d4e/vscode-insiders-linux-1.151.0-insider-857560b3576c70758f05412c2b8b2a10ae506d4e.tar.gz"
+  url "https://github.com/joshyorko/homebrew-tools/releases/download/vscode-insiders-linux-1.151.0-insider-99e24a41a4091b3b7526dfea3b3fdca96596a074/vscode-insiders-linux-1.151.0-insider-99e24a41a4091b3b7526dfea3b3fdca96596a074.tar.gz"
   name "Visual Studio Code - Insiders"
   desc "Insiders build of Visual Studio Code packaged for Linux Homebrew"
   homepage "https://code.visualstudio.com/insiders/"
