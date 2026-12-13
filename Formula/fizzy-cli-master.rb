@@ -1,9 +1,9 @@
 class FizzyCliMaster < Formula
   desc "Fizzy CLI built from basecamp/fizzy-cli master"
   homepage "https://github.com/basecamp/fizzy-cli"
-  url "https://github.com/joshyorko/homebrew-tools/releases/download/fizzy-cli-master-master.2eaa501660bf/fizzy-cli-master-master.2eaa501660bf-homebrew-x86_64-linux.tar.gz"
-  version "master.2eaa501660bf"
-  sha256 "7efd0d071345b953c6dbb105df85bf689709a00a207699a26c389dfda4fdd533"
+  url "https://github.com/joshyorko/homebrew-tools/releases/download/fizzy-cli-master-master.620a22c8556b/fizzy-cli-master-master.620a22c8556b-homebrew-x86_64-linux.tar.gz"
+  version "master.620a22c8556b"
+  sha256 "c758bdc74c5b11de23c89c11ffcce7104f86860e96367db5ce460d19b482b9e6"
   license "MIT"
 
   livecheck do
