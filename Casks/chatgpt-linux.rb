@@ -5,11 +5,11 @@ cask "chatgpt-linux" do
   deb_arch = on_arch_conditional arm: "arm64", intel: "amd64"
   os linux: "linux"
 
-  version "26.1212.32238"
-  sha256 arm:          "094af89dd20cf68ef3390ae7b70c4cf7a43a9cb8adc39a8421f7554b2cd6843d",
-       intel:        "8767eae0cff37bb776dffc62544b28570328fbb9bddcdeafb8928ca03e6dbd54",
-       arm64_linux:  "094af89dd20cf68ef3390ae7b70c4cf7a43a9cb8adc39a8421f7554b2cd6843d",
-       x86_64_linux: "8767eae0cff37bb776dffc62544b28570328fbb9bddcdeafb8928ca03e6dbd54"
+  version "26.1212.42035"
+  sha256 arm:          "8375a376d9a85843142788c20171b2df36ababde201cb8143389b52af8953cfa",
+       intel:        "71d6909ecad607d65ac6a523e685866eea02cdcab34530d1a3437667433b2481",
+       arm64_linux:  "8375a376d9a85843142788c20171b2df36ababde201cb8143389b52af8953cfa",
+       x86_64_linux: "71d6909ecad607d65ac6a523e685866eea02cdcab34530d1a3437667433b2481"
 
   url "https://github.com/joshyorko/homebrew-tools/releases/download/chatgpt-#{version}/chatgpt-#{version}-1.#{arch}.rpm"
   name "ChatGPT"
