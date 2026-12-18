@@ -9,7 +9,9 @@ import { sourceVersion, latestStableRelease, shouldUpdate, renderFormula, wolfiI
 
 const commit = "2a0d21a48224e2a36e9941564379c949da7935a0"
 const version = "20261129122008.2a0d21a48224"
+const previousVersion = "20261014222239.79a279d5f730"
 const formula = readFileSync(new URL("../Formula/codex-memoryd.rb", import.meta.url), "utf8")
+const upgradeFormula = formula.replace(/^  version "[^"]+"$/m, `  version "${previousVersion}"`)
 const checksums = TARGETS.map((target, index) => `${String(index + 1).repeat(64)}  codex-memoryd-${version}-${target}.tar.gz`).join("\n")
 
 test("publisher uses the consumer's single immutable Wolfi image", () => {
@@ -50,7 +52,9 @@ test("release builds never downgrade the tap formula", () => {
 })
 
 test("formula rendering preserves safe foreground testing and all four platforms", () => {
-  const rendered = renderFormula(formula, version, checksums)
+  // Keep the fixture on an older build so tap auto-updates cannot turn this into
+  // the intentionally rejected case of replacing artifacts for an existing build.
+  const rendered = renderFormula(upgradeFormula, version, checksums)
   assert.match(rendered, new RegExp(`version "${version}"`))
   assert.equal((rendered.match(/homebrew-tools\/releases\/download/g) ?? []).length, 4)
   for (const target of TARGETS) assert.ok(rendered.includes(`codex-memoryd-#{version}-${target}.tar.gz`))
@@ -59,7 +63,14 @@ test("formula rendering preserves safe foreground testing and all four platforms
   assert.ok(rendered.includes('assert_path_exists testpath/"runtime/memory.db"'))
   assert.ok(rendered.includes("tracks signed immutable stable releases"))
   assert.ok(!rendered.includes("Pinned to the immutable"))
-  assert.throws(() => renderFormula(formula, "20261002154624.8146e6bd4bfe", checksums), /downgrade/)
+  assert.throws(() => renderFormula(upgradeFormula, "20261002154624.8146e6bd4bfe", checksums), /downgrade/)
+})
+
+test("formula rendering rejects artifact drift for an existing build version", () => {
+  const currentVersion = formula.match(/^  version "([^"]+)"$/m)[1]
+  const currentChecksums = TARGETS.map((target, index) =>
+    `${String(index + 1).repeat(64)}  codex-memoryd-${currentVersion}-${target}.tar.gz`).join("\n")
+  assert.throws(() => renderFormula(formula, currentVersion, currentChecksums), /different artifacts/)
 })
 
 test("scheduled publication requires a matching released source", () => {
@@ -226,9 +237,9 @@ test("consumer smoke uses writable isolated Homebrew state with an inaccessible 
 })
 
 test("a partial or ambiguous artifact set cannot update the formula", () => {
-  assert.throws(() => renderFormula(formula, version, checksums.split("\n").slice(1).join("\n")), /missing/)
-  assert.throws(() => renderFormula(formula, version, `${checksums}\n${checksums.split("\n")[0]}`), /Duplicate/)
-  assert.throws(() => renderFormula(formula, "master", checksums), /version/)
-  assert.throws(() => renderFormula(formula.replace(/^  version .*$/m, ""), version, checksums), /version/)
-  assert.throws(() => renderFormula(formula, version, checksums.replace(/1{64}/, "invalid")), /checksum/)
+  assert.throws(() => renderFormula(upgradeFormula, version, checksums.split("\n").slice(1).join("\n")), /missing/)
+  assert.throws(() => renderFormula(upgradeFormula, version, `${checksums}\n${checksums.split("\n")[0]}`), /Duplicate/)
+  assert.throws(() => renderFormula(upgradeFormula, "master", checksums), /version/)
+  assert.throws(() => renderFormula(upgradeFormula.replace(/^  version .*$/m, ""), version, checksums), /version/)
+  assert.throws(() => renderFormula(upgradeFormula, version, checksums.replace(/1{64}/, "invalid")), /checksum/)
 })
