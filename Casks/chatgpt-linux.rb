@@ -22,7 +22,8 @@ cask "chatgpt-linux" do
   end
 
   depends_on formula: "cpio"
-  depends_on formula: "rpm2cpio"
+  # RPM 6 stripped cpio payloads need file metadata from the RPM header.
+  depends_on formula: "rpm"
 
   binary "usr/lib/chatgpt/codex-launcher", target: "chatgpt"
   artifact "usr/share/applications/chatgpt.desktop",
@@ -31,7 +32,7 @@ cask "chatgpt-linux" do
            target: "#{Dir.home}/.local/share/icons/hicolor/512x512@2/apps/chatgpt.png"
 
   preflight_steps do
-    run "{{HOMEBREW_PREFIX}}/bin/rpm2cpio",
+    run "{{HOMEBREW_PREFIX}}/opt/rpm/bin/rpm2cpio",
         args: ["{{staged_path}}/chatgpt-{{version}}-1.{{arch}}.rpm"],
         stdout_path: "chatgpt.cpio"
     run "{{HOMEBREW_PREFIX}}/bin/cpio",
