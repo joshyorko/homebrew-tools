@@ -354,10 +354,11 @@ installation steps for an unchanged application version.
 
 ### ChatGPT Desktop (Official Linux Package)
 
-The `chatgpt-linux` cask downloads the official architecture-specific OpenAI Linux
-RPM. It verifies the pinned release (`26.803.81509`), package architecture, and
-SHA-256 before extracting the complete `/usr/lib/chatgpt` payload locally. The
-payload is not patched, rebuilt, vendored, or published by this tap.
+The `chatgpt-linux` cask verifies the SHA-256 of the architecture-specific OpenAI
+Linux RPM hosted on this tap's releases. It uses the `rpm` formula's native
+`rpm2cpio` to extract `/usr/lib/chatgpt` locally, including RPM 6 payloads.
+If Homebrew reports a conflict with the older standalone `rpm2cpio` formula,
+run `brew unlink rpm2cpio` before retrying the installation or upgrade.
 
 Only the Homebrew integration is added: `bin/chatgpt` and a desktop entry under
 the user's local application and icon directories. RPM maintainer scripts are
