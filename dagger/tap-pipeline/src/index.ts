@@ -2478,6 +2478,10 @@ end
       tap = tap.withFile(legacyFixture, this.source.file(legacyFixture))
     }
 
+    if (plan.desktopLaunchers) {
+      tap = tap.withFile("check-icons.py", this.source.file("dagger/tap-pipeline/tests/fixtures/check-icons.py"))
+    }
+
     const metadataCommands = plan.homebrewPaths.flatMap((path, index) => {
       const kind = path.startsWith("Formula/") ? "formula" : "cask"
       const name = brewName(path)
@@ -2539,7 +2543,9 @@ end
         .filter((path) => path.startsWith("Casks/"))
         .map((path) => `brew trust --cask test/tap/${brewName(path)}`),
       ...metadataCommands,
+      ...(plan.desktopLaunchers ? ["/usr/bin/python3 /tap/check-icons.py seed"] : []),
       ...plan.commands,
+      ...(plan.desktopLaunchers ? [`/usr/bin/python3 /tap/check-icons.py verify ${plan.desktopLaunchers.join(" ")}`] : []),
     ]
 
     return container

@@ -4,6 +4,7 @@ export type ArtifactCheckPlan = Readonly<{
   commands: readonly string[]
   systemPackages: readonly string[]
   trustFormulas: readonly string[]
+  desktopLaunchers?: readonly string[]
 }>
 
 const formula = (homebrewPath: string, name: string, commands: string[] = [], systemPackages: string[] = [], trustFormulas: string[] = []): ArtifactCheckPlan => ({
@@ -190,12 +191,25 @@ const plans: Record<string, ArtifactCheckPlan> = {
   },
 }
 
+const desktopLaunchers: Record<string, string[]> = {
+  chatgpt: ["chatgpt"],
+  "devpod-linux": ["sh.loft.devpod"],
+  "devsy-desktop": ["devsy-desktop"],
+  "vscode-insiders-linux": ["code-insiders", "code-insiders-url-handler"],
+}
+
 export function artifactCheckPlan(packageId: string): ArtifactCheckPlan {
   const plan = plans[packageId]
   if (!plan) {
     throw new Error(`Unknown package artifact check: ${packageId}`)
   }
-  return plan
+  const launchers = desktopLaunchers[packageId]
+  if (!launchers) return plan
+  return {
+    ...plan,
+    desktopLaunchers: launchers,
+    systemPackages: [...plan.systemPackages, "gir1.2-gtk-4.0", "gtk-update-icon-cache", "hicolor-icon-theme", "python3-gi"],
+  }
 }
 
 export function rejectForbiddenShaCommand(recipePath: string): string {

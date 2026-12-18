@@ -28,7 +28,7 @@ const REQUIRED_RELEASE_FIELDS = [
 ] as const
 
 const DEPRECATED_HOOK_CASKS = {
-  "Casks/chatgpt-linux.rb": ["preflight_steps"],
+  "Casks/chatgpt-linux.rb": ["preflight_steps", "postflight_steps"],
   "Casks/devpod-linux.rb": ["preflight_steps", "postflight_steps"],
   "Casks/devsy-desktop.rb": ["preflight_steps", "postflight_steps"],
   "Casks/vscode-insiders-linux.rb": ["preflight_steps", "postflight_steps"],
