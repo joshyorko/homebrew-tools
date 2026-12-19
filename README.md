@@ -333,13 +333,25 @@ bash scripts/dagger-devsy.sh -m ./dagger/tap-pipeline call ci-check --package-id
 
 ### Repair missing Linux desktop icons
 
-The install-hook migration in issue [#101](https://github.com/joshyorko/homebrew-tools/issues/101)
-could write temporary sandbox paths into desktop entries for `chatgpt-linux`,
-The corrected casks use icon theme names. Existing release assets can be reused;
-the defect was in the tap's installation steps, not the downloaded application.
+ChatGPT, VS Code Insiders, DevPod and Devsy Desktop use named icons. After each
+install or upgrade their casks invalidate the optional per-user `hicolor` cache
+and touch the theme and launchers. GTK can then discover the installed PNGs even
+if it indexed the theme while an old icon was missing. No GTK tools are needed
+at install time.
 
-Save your work and fully quit the affected applications. Run `brew update`,
-then reinstall only the affected casks you have installed:
+For an existing install, run this from the tap checkout:
+
+```bash
+make repair-desktop-icons
+```
+
+This checks Homebrew receipts, repairs broken paths to the packaged icons from
+older launchers (including [#101](https://github.com/joshyorko/homebrew-tools/issues/101)),
+and invalidates the same user cache. It leaves application data alone. Reopen
+the app if its running dock entry still shows a placeholder.
+
+If the PNG or launcher itself is missing, save your work and quit the affected
+applications. Run `brew update`, then reinstall only the affected casks:
 
 ```bash
 brew reinstall --cask joshyorko/tools/chatgpt-linux

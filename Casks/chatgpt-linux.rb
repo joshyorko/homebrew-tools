@@ -51,6 +51,13 @@ cask "chatgpt-linux" do
     SH
   end
 
+  postflight_steps do
+    # GTK can cache the theme while the old icon is absent during an upgrade.
+    remove ".local/share/icons/hicolor/icon-theme.cache", base: :home
+    touch ".local/share/icons/hicolor", base: :home
+    touch ".local/share/applications/chatgpt.desktop", base: :home
+  end
+
   zap trash: [
     "#{Dir.home}/.local/share/applications/chatgpt.desktop",
     "#{Dir.home}/.local/share/icons/hicolor/512x512@2/apps/chatgpt.png",

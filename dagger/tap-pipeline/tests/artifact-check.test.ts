@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
@@ -35,6 +35,19 @@ test("artifact plans fail closed instead of selecting a fallback package", () =>
     assert.doesNotMatch(plan.commands.join("\n"), /:no_check|brew install[^\n]+@latest|brew install[^\n]+latest/)
     assert.doesNotMatch(plan.commands.join("\n"), /sourceBuild|build[A-Z]|git clone|cargo build|pnpm install/)
     assert.doesNotMatch(plan.commands.join("\n"), /(^|\n)\s*!\s+(grep|test|find)\b/)
+  }
+})
+
+test("GTK smoke checks cover every installed launcher that uses a theme name", () => {
+  for (const packageId of PACKAGE_IDS) {
+    const plan = artifactCheckPlan(packageId)
+    if (plan.kind !== "cask") continue
+    const source = readFileSync(new URL(`../../../${plan.homebrewPaths[0]}`, import.meta.url), "utf8")
+    if (!source.includes("|Icon=")) continue
+    const launchers = [...source.matchAll(/target: ".*\/applications\/([^/]+)\.desktop"/g)].map(match => match[1])
+    assert.ok(launchers.length > 0, packageId)
+    assert.deepEqual(plan.desktopLaunchers, launchers, packageId)
+    assert.ok(plan.systemPackages.includes("gir1.2-gtk-4.0"), packageId)
   }
 })
 

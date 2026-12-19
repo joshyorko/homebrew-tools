@@ -81,6 +81,12 @@ cask "vscode-insiders-linux" do
   end
 
   postflight_steps do
+    # GTK can cache the theme while the old icon is absent during an upgrade.
+    remove ".local/share/icons/hicolor/icon-theme.cache", base: :home
+    touch ".local/share/icons/hicolor", base: :home
+    touch ".local/share/applications/code-insiders.desktop", base: :home
+    touch ".local/share/applications/code-insiders-url-handler.desktop", base: :home
+
     run "/bin/bash", args: ["-eu", "-c", <<~'SH'],
       run_optional() {
         "$@" || true

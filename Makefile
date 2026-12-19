@@ -15,6 +15,10 @@ DAGGER := bash scripts/dagger-devsy.sh
 recovery-all:
 	$(DAGGER) -m ./dagger/tap-pipeline call --git-dir="$(DAGGER_GIT_DIR)" -o "$(RECOVERY_OUTPUT)" recovery-export --brewfile=./recovery/Brewfile --file-server-base-url="$(RECOVERY_FILE_SERVER_URL)"
 
+.PHONY: repair-desktop-icons
+repair-desktop-icons:
+	python3 scripts/repair-desktop-icons.py
+
 dictation-install:
 	./scripts/install-dictation-local.sh
 
