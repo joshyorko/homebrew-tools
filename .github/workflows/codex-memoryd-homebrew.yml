@@ -60,7 +60,7 @@ jobs:
     name: Work-JATT Wolfi Linuxbrew smoke
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/joshyorko/room-of-requirement:wolfi@sha256:3e708ad1cfe7420484e99dd0cbc32f635a290ad16b1582bb91f7942c3c2bf24e
+      image: ghcr.io/joshyorko/room-of-requirement:wolfi@sha256:6920c9ebea5997b0a61558bf57fd8d3f2cdb475705f3f1956d25970c9e14a3d0
       options: --user root
     steps:
     - name: Checkout formula from PR branch
