@@ -2,10 +2,10 @@ cask "devsy-desktop" do
   arch intel: "x86_64"
   os linux: "linux"
 
-  version "1.27.1"
-  sha256 x86_64_linux: "7551a25837bc62608fad8d83c1bf6301b81ed8e67619364697a0072c51fa55f2"
+  version "1.30.0"
+  sha256 x86_64_linux: "fedcf0aab20accb07b746bec80113a9975808f3d3ccf560b898635217ac505fe"
 
-  url "https://github.com/joshyorko/homebrew-tools/releases/download/devsy-desktop-1.27.1/Devsy_linux_x86_64.AppImage"
+  url "https://github.com/joshyorko/homebrew-tools/releases/download/devsy-desktop-1.30.0/Devsy_linux_x86_64.AppImage"
   name "Devsy"
   desc "Desktop interface for the Devsy development environment platform"
   homepage "https://devsy.sh/"
