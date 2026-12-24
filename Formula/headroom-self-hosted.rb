@@ -1,9 +1,9 @@
 class HeadroomSelfHosted < Formula
   desc "Self-hosted Headroom CLI and proxy from the pinned self-hosted source"
   homepage "https://github.com/joshyorko/headroom"
-  url "https://github.com/joshyorko/homebrew-tools/releases/download/headroom-self-hosted-selfhosted.ec6194b95be4/headroom-self-hosted-selfhosted.ec6194b95be4.tar.gz"
-  version "selfhosted.ec6194b95be4"
-  sha256 "8efb743b3108b0e8dc09c6ebb34fec254b286572f726ad67c82ee4a215d43122"
+  url "https://github.com/joshyorko/homebrew-tools/releases/download/headroom-self-hosted-selfhosted.072218967ad3/headroom-self-hosted-selfhosted.072218967ad3.tar.gz"
+  version "selfhosted.072218967ad3"
+  sha256 "1b8d81354158fd7a0719de26fb320821551d3cf38155b2706753ad92c0afeb2b"
   license "Apache-2.0"
 
   livecheck do
