@@ -1,7 +1,7 @@
 class Devsy < Formula
   desc "Development environment platform for containers and Kubernetes"
   homepage "https://devsy.sh/"
-  version "1.42.0"
+  version "1.43.0"
   license "MPL-2.0"
 
   livecheck do
@@ -12,13 +12,13 @@ class Devsy < Formula
 
   on_linux do
     on_intel do
-      url "https://github.com/joshyorko/homebrew-tools/releases/download/devsy-1.42.0/devsy-linux-amd64"
-      sha256 "cf940a59976a94686db371b4ffc2eac0362550355ffaf73263f7874450ab6a15"
+      url "https://github.com/joshyorko/homebrew-tools/releases/download/devsy-1.43.0/devsy-linux-amd64"
+      sha256 "be0e1d9a068e061c0627ee1bacd2dd2c4082e8ad69dc09fd87b1311cb05e2371"
     end
 
     on_arm do
-      url "https://github.com/joshyorko/homebrew-tools/releases/download/devsy-1.42.0/devsy-linux-arm64"
-      sha256 "cb0c956dfea32fa38fd99bf3359d0cfc028a74fc60996e65e8033fc9d8c0d172"
+      url "https://github.com/joshyorko/homebrew-tools/releases/download/devsy-1.43.0/devsy-linux-arm64"
+      sha256 "285f76a2dde1d3da1f1641ca72a2837bb58d4f4ea2c11f7819974ebaf2e9e46c"
     end
   end
 
